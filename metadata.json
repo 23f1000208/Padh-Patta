@@ -1,0 +1,6 @@
+{
+  "name": "Patta Padh",
+  "description": "Independent Indian land document verification and 1-page trust reports for NRIs buying plots in Alwar and Rajasthan, with multi-currency Stripe Checkout, broker Payment Links, and usage-based credit billing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
