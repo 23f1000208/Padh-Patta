@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
-  --font-display: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  /* Devanagari fallbacks so Hindi owner names, mauja and khasra text render cleanly */
+  --font-serif: "Fraunces", "Noto Serif Devanagari", Georgia, Cambria, "Times New Roman", serif;
+  --font-display: "Fraunces", "Noto Serif Devanagari", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "DM Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -13,16 +14,63 @@
     scroll-behavior: smooth;
     color: #0D1117;
     background-color: #FFFFFF;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
   }
 
+  /* Display type: Fraunces with optical sizing and slightly tighter tracking at large sizes */
   h1, h2 {
     font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
     text-wrap: balance;
   }
 
   h3, h4 {
     font-family: var(--font-sans);
+    letter-spacing: -0.005em;
     text-wrap: balance;
+  }
+
+  /* Body copy: comfortable rhythm, no orphans */
+  p, li, dd {
+    text-wrap: pretty;
+  }
+
+  /* Money and IDs line up in tables */
+  td, .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Visible keyboard focus everywhere (judges and buyers on laptops tab through forms) */
+  :focus-visible {
+    outline: 2px solid #114232;
+    outline-offset: 2px;
+  }
+
+  button, a, [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled), [role='button'] {
+    cursor: pointer;
+  }
+}
+
+/* Respect reduced-motion settings */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

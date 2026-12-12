@@ -78,3 +78,21 @@ export function perPageLabel(planId: PlanId, currency: CurrencyCode): string {
 export function toInr(amount: number, currency: CurrencyCode): number {
   return amount * FX_INR_PER_UNIT[currency];
 }
+
+// Best-guess currency for a visitor, from their browser time zone (falls back to AED).
+// Buyers can always switch; this just saves an NRI in Toronto from starting at dirhams.
+export function guessBuyerCurrency(): CurrencyCode {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (/^Asia\/(Dubai|Muscat|Qatar|Bahrain|Kuwait|Riyadh)/.test(tz)) return 'AED';
+    if (tz === 'Europe/London') return 'GBP';
+    if (/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns)/.test(tz)) return 'CAD';
+    if (tz.startsWith('Australia/')) return 'AUD';
+    if (tz === 'Asia/Singapore') return 'SGD';
+    if (tz.startsWith('Europe/')) return 'EUR';
+    if (tz.startsWith('America/') || tz.startsWith('US/') || tz === 'Pacific/Honolulu') return 'USD';
+  } catch {
+    // ignore and use the default
+  }
+  return 'AED';
+}

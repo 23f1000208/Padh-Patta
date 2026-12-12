@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, ExternalLink, MessageSquare, Send } from 'lucide-react';
 import type { BrokerPaymentLink, CurrencyCode, StripeAccountState } from '../types';
 import { formatCurrency, formatShortDate } from '../utils/specimenGenerator';
-import { CURRENCIES, PRICING_TABLE } from '../pricing';
+import { CURRENCIES, PRICING_TABLE, guessBuyerCurrency } from '../pricing';
 
 interface BrokerLinksViewProps {
   paymentLinks: BrokerPaymentLink[];
@@ -25,7 +25,7 @@ export const BrokerLinksView: React.FC<BrokerLinksViewProps> = ({
   const [buyerName, setBuyerName] = useState('Siddharth Joshi');
   const [buyerLocation, setBuyerLocation] = useState('Dubai, UAE');
   const [buyerWhatsapp, setBuyerWhatsapp] = useState('+971 55 819 2044');
-  const [currency, setCurrency] = useState<CurrencyCode>('AED');
+  const [currency, setCurrency] = useState<CurrencyCode>(guessBuyerCurrency);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -263,7 +263,7 @@ export const BrokerLinksView: React.FC<BrokerLinksViewProps> = ({
               <h2 className="font-serif text-xl font-semibold text-[#0D1117]">
                 02. WhatsApp Message Preview
               </h2>
-              <MessageSquare className="h-4 w-4 text-neutral-400" />
+              <MessageSquare className="h-4 w-4 text-neutral-500" />
             </div>
             <p className="mt-1 text-xs text-neutral-500">
               Forward directly to the NRI buyer abroad on WhatsApp.
@@ -390,7 +390,7 @@ export const BrokerLinksView: React.FC<BrokerLinksViewProps> = ({
                     <div className="text-[#0D1117]">
                       {link.buyerName}
                       {link.isSample && (
-                        <span className="ml-2 border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-700">
+                        <span className="ml-2 border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase text-amber-700">
                           Sample
                         </span>
                       )}
