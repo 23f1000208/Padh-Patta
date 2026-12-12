@@ -4,6 +4,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Eye,
+  FileSignature,
+  Gavel,
   Printer,
   ShieldAlert,
   X,
@@ -59,6 +61,10 @@ export const TrustReportView: React.FC<TrustReportViewProps> = ({
 }) => {
   const [acknowledgedHold, setAcknowledgedHold] = useState(false);
   const [inspectDoc, setInspectDoc] = useState<{ name: string; dataUrl: string } | null>(null);
+  // Final step: an enrolled advocate reviews the AI findings against the original records and signs.
+  const [advocateStatus, setAdvocateStatus] = useState<'not_requested' | 'in_review' | 'signed'>('not_requested');
+  const [advocateRequestedAt, setAdvocateRequestedAt] = useState<string | null>(null);
+  const [advocateSignedAt, setAdvocateSignedAt] = useState<string | null>(null);
 
   const verdictConfig =
     report.overallVerdict === 'HIGH_RISK'
@@ -395,11 +401,114 @@ export const TrustReportView: React.FC<TrustReportViewProps> = ({
                 Start Another Property Audit
               </button>
               <p className="text-[11px] text-neutral-500">
-                Need physical registry verification in Alwar? Share this dossier ID with your advocate.
+                An enrolled advocate signs off every report — see the final step below.
               </p>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Section 04: Advocate verification (final human sign-off) */}
+      <section className="border-t border-neutral-200 bg-[#F8F8F6] px-6 py-7 sm:px-8" aria-labelledby="advocate-heading">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-neutral-500">Final step · Human sign-off</p>
+            <h3 id="advocate-heading" className="mt-1 font-serif text-xl font-semibold text-[#0D1117]">
+              04. Advocate Verification
+            </h3>
+          </div>
+          <p className="max-w-md text-xs leading-relaxed text-neutral-600">
+            AI reads the papers. A practising Rajasthan advocate checks every finding against the original records before the report is final.
+          </p>
+        </div>
+
+        <ol className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            { label: 'AI document audit', done: true, sub: 'Completed · ' + formatShortDate(report.createdAt) },
+            {
+              label: 'Advocate review',
+              done: advocateStatus === 'signed',
+              active: advocateStatus === 'in_review',
+              sub:
+                advocateStatus === 'not_requested'
+                  ? 'Not requested yet'
+                  : advocateStatus === 'in_review'
+                    ? 'In review · usually within 24 hours'
+                    : 'Findings confirmed against original records',
+            },
+            {
+              label: 'Signed & verified report',
+              done: advocateStatus === 'signed',
+              sub: advocateStatus === 'signed' && advocateSignedAt ? 'Signed · ' + formatShortDate(advocateSignedAt) : 'Pending',
+            },
+          ].map((step, i) => (
+            <li
+              key={step.label}
+              className={`border bg-white px-4 py-3 ${step.done ? 'border-[#114232]' : step.active ? 'border-amber-400' : 'border-neutral-200'}`}
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#0D1117]">
+                <span
+                  className={`inline-flex h-5 w-5 items-center justify-center font-mono text-[11px] ${step.done ? 'bg-[#114232] text-white' : step.active ? 'bg-amber-400 text-[#0D1117]' : 'bg-neutral-200 text-neutral-600'}`}
+                >
+                  {step.done ? '✓' : i + 1}
+                </span>
+                {step.label}
+              </div>
+              <p className="mt-1 text-xs text-neutral-600">{step.sub}</p>
+            </li>
+          ))}
+        </ol>
+
+        {advocateStatus === 'signed' ? (
+          <div className="mt-5 flex flex-col gap-4 border-2 border-[#114232] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <Gavel className="mt-0.5 h-6 w-6 shrink-0 text-[#114232]" />
+              <div>
+                <p className="text-sm font-semibold text-[#114232]">Verified by advocate</p>
+                <p className="mt-1 text-xs leading-relaxed text-neutral-700">
+                  Patta Padh partner advocate, Alwar (demo). Real reports show the advocate&apos;s name, Bar Council of Rajasthan enrolment number and digital signature.
+                </p>
+                <p className="mt-1 font-mono text-[11px] text-neutral-500">
+                  Dossier {report.reportId} · requested {advocateRequestedAt ? formatShortDate(advocateRequestedAt) : '—'} · signed {advocateSignedAt ? formatShortDate(advocateSignedAt) : '—'}
+                </p>
+              </div>
+            </div>
+            <span className="self-start border border-[#114232] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#114232] sm:self-center">
+              Advocate signed
+            </span>
+          </div>
+        ) : (
+          <div className="no-print mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            {advocateStatus === 'not_requested' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAdvocateStatus('in_review');
+                  setAdvocateRequestedAt(new Date().toISOString());
+                }}
+                className="inline-flex items-center justify-center gap-2 bg-[#114232] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0B2E23]"
+              >
+                <FileSignature className="h-4 w-4" />
+                Request advocate sign-off
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAdvocateStatus('signed');
+                  setAdvocateSignedAt(new Date().toISOString());
+                }}
+                className="inline-flex items-center justify-center gap-2 border border-[#114232] bg-white px-5 py-3 text-sm font-semibold text-[#114232] transition-colors hover:bg-neutral-50"
+              >
+                <FileSignature className="h-4 w-4" />
+                Show signed report (demo)
+              </button>
+            )}
+            <p className="text-xs leading-relaxed text-neutral-600">
+              Included in every report. If the advocate can&apos;t sign it off, the report-or-refund guarantee applies.
+            </p>
+          </div>
+        )}
       </section>
 
       {inspectDoc && (
