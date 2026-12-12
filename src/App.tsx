@@ -13,7 +13,7 @@ import { BrokerLinksView } from './components/BrokerLinksView';
 import { CreditsBillingView, StripeDashboardView } from './components/BillingAndDashboardView';
 import { StripeCheckoutModal } from './components/StripeCheckoutModal';
 import { formatCurrency } from './utils/specimenGenerator';
-import { CURRENCIES, CURRENCY_META, PRICING_TABLE, formatInr, perPageLabel } from './pricing';
+import { CURRENCIES, CURRENCY_META, PRICING_TABLE, formatInr, guessBuyerCurrency, perPageLabel } from './pricing';
 
 type NavTab = 'verify' | 'payment-links' | 'billing' | 'stripe-dashboard';
 
@@ -47,7 +47,7 @@ const FALLBACK_STRIPE_STATE: StripeAccountState = {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('verify');
-  const [heroCurrency, setHeroCurrency] = useState<CurrencyCode>('AED');
+  const [heroCurrency, setHeroCurrency] = useState<CurrencyCode>(guessBuyerCurrency);
   const [stripeState, setStripeState] = useState<StripeAccountState>(FALLBACK_STRIPE_STATE);
   const [reportsHistory, setReportsHistory] = useState<VerificationReport[]>(() => {
     try {
@@ -319,7 +319,7 @@ export default function App() {
                 <div className="flex flex-col justify-between lg:col-span-6">
                   <div>
                     <p className="font-mono text-[11px] uppercase tracking-widest text-neutral-500">
-                      Alwar · Kota · Udaipur · For NRIs in UAE, US &amp; UK
+                      Alwar · Kota · Udaipur · For NRIs paying in 7 currencies
                     </p>
                     <h1 className="mt-4 font-serif text-[clamp(2.4rem,4vw,3.45rem)] font-semibold leading-[1.08] tracking-tight text-[#0D1117]">
                       Independent land paper checks before you transfer money home.
@@ -353,11 +353,11 @@ export default function App() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-200 pt-4 font-mono text-xs text-neutral-500 tabular-nums">
-                      <span>1 credit per document page</span>
+                      <span>Pay in your own currency</span>
                       <span aria-hidden="true">·</span>
-                      <span>Multi-currency Stripe Checkout</span>
+                      <span>Report-or-refund guarantee</span>
                       <span aria-hidden="true">·</span>
-                      <span>WhatsApp Broker Payment Links</span>
+                      <span>Secured by Stripe</span>
                     </div>
                   </div>
                 </div>
@@ -374,7 +374,7 @@ export default function App() {
                         {formatCurrency(activeRate.total, heroCurrency)} ≈ {formatInr(PRICING_TABLE.single_check.inrAnchor)} · 2 pages ({activeRate.perPage})
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1 bg-neutral-100 p-1">
+                    <div className="grid grid-cols-4 items-center gap-1 bg-neutral-100 p-1 sm:flex sm:flex-wrap">
                       {CURRENCIES.map((code) => (
                         <button
                           key={code}

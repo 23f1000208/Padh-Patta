@@ -429,7 +429,7 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
                         </span>
                       )}
                       {payment.isSample && (
-                        <span className="ml-2 border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-700">
+                        <span className="ml-2 border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase text-amber-700">
                           Sample
                         </span>
                       )}
@@ -480,7 +480,7 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
                       ) : payment.refundId ? (
                         <span className="font-mono text-[11px] text-neutral-500">{payment.refundId}</span>
                       ) : (
-                        <span className="text-xs text-neutral-400">—</span>
+                        <span className="text-xs text-neutral-500">—</span>
                       )}
                     </td>
                   </tr>
@@ -558,7 +558,7 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
                   <span className="font-mono text-xs font-semibold text-[#114232]">
                     {log.type}
                   </span>
-                  <span className="font-mono text-[11px] text-neutral-400 tabular-nums">
+                  <span className="font-mono text-[11px] text-neutral-500 tabular-nums">
                     {formatShortDate(log.createdAt)}
                   </span>
                 </div>

@@ -23,6 +23,7 @@ import {
   createDubaiMismatchSpecimenPack,
   formatCurrency,
 } from '../utils/specimenGenerator';
+import { guessBuyerCurrency } from '../pricing';
 import { TrustReportView } from './TrustReportView';
 
 export type DemoStage = 'idle' | 'whatsapp_link' | 'paid_ready_upload' | 'report_ready';
@@ -65,7 +66,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
   const [city, setCity] = useState('Alwar, Rajasthan');
   const [buyerName, setBuyerName] = useState('Arjun Mehta');
   const [buyerLocation, setBuyerLocation] = useState('Dubai, UAE');
-  const [currency, setCurrency] = useState<CurrencyCode>('AED');
+  const [currency, setCurrency] = useState<CurrencyCode>(guessBuyerCurrency);
   const [selectedCategory, setSelectedCategory] = useState<DocumentCategory>('patta');
   const [documents, setDocuments] = useState<UploadedDocumentInput[]>([]);
   const [sourceDocumentsMap, setSourceDocumentsMap] = useState<Record<string, string>>({});
@@ -228,7 +229,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
               <span className="font-mono font-semibold text-[#114232] uppercase tracking-wider">
                 Dubai Case Replay
               </span>
-              <span aria-hidden="true" className="text-neutral-400">·</span>
+              <span aria-hidden="true" className="text-neutral-500">·</span>
               <span className="font-medium text-[#0D1117]">
                 Alwar Broker Link → AED 89 (≈ ₹1,999) Stripe Checkout → Patta vs Seller PAN Red Flag
               </span>
@@ -566,7 +567,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
                     <div
                       key={stage}
                       className={`flex items-center gap-2.5 text-xs ${
-                        idx <= auditStepIndex ? 'font-medium text-[#0D1117]' : 'text-neutral-400'
+                        idx <= auditStepIndex ? 'font-medium text-[#0D1117]' : 'text-neutral-500'
                       }`}
                     >
                       <span className="font-mono text-[11px] tabular-nums">0{idx + 1}.</span>
@@ -612,6 +613,11 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
                   ? 'Reading Papers & Cross-Checking...'
                   : `Run 5-Point Forensic Audit (${documents.length || 0} Cr)`}
               </button>
+              {documents.length === 0 && !analyzing && (
+                <p className="text-xs text-neutral-600 sm:max-w-[16rem]">
+                  Add at least one document photo, or load a sample case above, to start the audit.
+                </p>
+              )}
             </div>
           </div>
 
