@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, CheckCircle2, CreditCard, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Clock, CreditCard, RefreshCw, RotateCcw } from 'lucide-react';
 import type { CurrencyCode, PlanId, StripeAccountState } from '../types';
 import { formatCurrency, formatShortDate } from '../utils/specimenGenerator';
+import { CURRENCIES, FX_INR_PER_UNIT, PRICING_TABLE, formatInr, perPageLabel } from '../pricing';
+
+const perPageMap = (planId: PlanId) =>
+  Object.fromEntries(CURRENCIES.map((c) => [c, perPageLabel(planId, c)])) as Record<CurrencyCode, string>;
 
 interface BillingViewProps {
   stripeState: StripeAccountState;
@@ -23,8 +27,8 @@ const PACKS: Array<{
     audience: 'For single plot buyers',
     name: 'Single Plot Verification',
     credits: 2,
-    prices: { AED: 49, USD: 14, GBP: 11 },
-    perPage: { AED: 'AED 24.50 / page', USD: '$7.00 / page', GBP: '£5.50 / page' },
+    prices: PRICING_TABLE.single_check.amounts,
+    perPage: perPageMap('single_check'),
     limits: [
       '2 document page credits (Patta + Seller ID)',
       'Owner mismatch, Section 90A & Aravalli eco-zone checks',
@@ -36,8 +40,8 @@ const PACKS: Array<{
     audience: 'For NRI families comparing plots',
     name: 'Family Credit Pack',
     credits: 10,
-    prices: { AED: 199, USD: 54, GBP: 42 },
-    perPage: { AED: 'AED 19.90 / page', USD: '$5.40 / page', GBP: '£4.20 / page' },
+    prices: PRICING_TABLE.family_pack_10.amounts,
+    perPage: perPageMap('family_pack_10'),
     limits: [
       '10 document page credits (1 credit per page)',
       'Verify Patta, Jamabandi, 90A order & Seller ID',
@@ -49,8 +53,8 @@ const PACKS: Array<{
     audience: 'For local brokers & property advisors',
     name: 'Broker & Agency Pack',
     credits: 50,
-    prices: { AED: 790, USD: 215, GBP: 169 },
-    perPage: { AED: 'AED 15.80 / page', USD: '$4.30 / page', GBP: '£3.38 / page' },
+    prices: PRICING_TABLE.broker_pack_50.amounts,
+    perPage: perPageMap('broker_pack_50'),
     limits: [
       '50 document page credits with metered usage',
       'Unlimited WhatsApp Stripe Payment Links',
@@ -95,8 +99,8 @@ export const CreditsBillingView: React.FC<BillingViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 bg-neutral-100 p-1 self-start sm:self-auto shrink-0">
-          {(['AED', 'USD', 'GBP'] as CurrencyCode[]).map((code) => (
+        <div className="flex flex-wrap items-center gap-1 bg-neutral-100 p-1 self-start sm:self-auto shrink-0">
+          {CURRENCIES.map((code) => (
             <button
               key={code}
               type="button"
@@ -185,7 +189,7 @@ export const CreditsBillingView: React.FC<BillingViewProps> = ({
                     {formatCurrency(pack.prices[currency], currency)}
                   </span>
                   <span className="font-mono text-xs text-neutral-500 tabular-nums">
-                    / {pack.credits} credits
+                    / {pack.credits} credits · ≈ {formatInr(PRICING_TABLE[pack.id].inrAnchor)}
                   </span>
                 </div>
                 <p className="mt-1 font-mono text-xs text-neutral-500 tabular-nums">
@@ -225,13 +229,36 @@ export const CreditsBillingView: React.FC<BillingViewProps> = ({
 interface StripeDashboardViewProps {
   stripeState: StripeAccountState;
   onRunDubaiDemo: () => void;
+  onStateChange?: (state: StripeAccountState) => void;
 }
 
 export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
   stripeState,
   onRunDubaiDemo,
+  onStateChange,
 }) => {
   const [filterCurrency, setFilterCurrency] = useState<'ALL' | CurrencyCode>('ALL');
+  const [refundingId, setRefundingId] = useState<string | null>(null);
+  const [refundError, setRefundError] = useState<string | null>(null);
+
+  const handleRefund = async (paymentId: string) => {
+    setRefundingId(paymentId);
+    setRefundError(null);
+    try {
+      const res = await fetch('/api/stripe/refund', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Refund failed');
+      onStateChange?.(data.state);
+    } catch (err) {
+      setRefundError(err instanceof Error ? err.message : 'Refund failed');
+    } finally {
+      setRefundingId(null);
+    }
+  };
 
   const filteredPayments =
     filterCurrency === 'ALL'
@@ -244,11 +271,12 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
   );
   const settledLinks = stripeState.paymentLinks.filter((l) => l.status === 'paid').length;
 
-  const fxToAed: Record<CurrencyCode, number> = { AED: 1, USD: 3.67, GBP: 4.66 };
-  const grossVolumeAed = stripeState.payments.reduce(
-    (sum, p) => sum + p.amount * fxToAed[p.currency],
+  const realPayments = stripeState.payments.filter((p) => !p.isSample && p.status === 'succeeded');
+  const grossVolumeInr = realPayments.reduce(
+    (sum, p) => sum + p.amount * FX_INR_PER_UNIT[p.currency],
     0,
   );
+  const countriesPaid = new Set(realPayments.map((p) => p.currency)).size;
 
   return (
     <div className="space-y-10">
@@ -271,7 +299,7 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
           onClick={onRunDubaiDemo}
           className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-[#0D1117] transition-colors hover:bg-neutral-50 whitespace-nowrap shrink-0 self-start sm:self-auto"
         >
-          Trigger Dubai AED 49 Demo
+          Trigger Dubai AED 89 Demo
           <ArrowUpRight className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -281,10 +309,10 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
         <div className="bg-white p-5">
           <p className="text-xs font-medium text-neutral-500">Gross Settled Volume</p>
           <p className="mt-2 font-mono text-2xl font-semibold text-[#0D1117] tabular-nums">
-            AED {grossVolumeAed.toFixed(0)}
+            ≈ {formatInr(Math.round(grossVolumeInr))}
           </p>
           <p className="mt-1 text-xs text-neutral-500">
-            {stripeState.payments.length} settled transaction{stripeState.payments.length === 1 ? '' : 's'}
+            {realPayments.length} real payment{realPayments.length === 1 ? '' : 's'} · {countriesPaid} currenc{countriesPaid === 1 ? 'y' : 'ies'} (samples excluded)
           </p>
         </div>
         <div className="bg-white p-5">
@@ -322,11 +350,14 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
               Stripe Checkout Payments
             </h2>
             <p className="text-xs text-neutral-500">
-              Multi-currency settlements in AED, USD, and GBP
+              Multi-currency settlements from NRI buyers in 7 currencies{' '}
+              {stripeState.webhookVerified && (
+                <span className="font-semibold text-[#114232]">· Signed webhooks verified</span>
+              )}
             </p>
           </div>
-          <div className="flex items-center gap-1 bg-neutral-100 p-1 self-start sm:self-auto">
-            {(['ALL', 'AED', 'USD', 'GBP'] as const).map((code) => (
+          <div className="flex flex-wrap items-center gap-1 bg-neutral-100 p-1 self-start sm:self-auto">
+            {(['ALL', ...CURRENCIES] as const).map((code) => (
               <button
                 key={code}
                 type="button"
@@ -343,6 +374,14 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
           </div>
         </div>
 
+        {refundError && (
+          <p className="border-b border-neutral-200 px-6 py-2 text-xs font-medium text-[#B91C1C]" role="alert">
+            {refundError}
+          </p>
+        )}
+        <p className="border-b border-neutral-200 bg-[#F8F8F6] px-6 py-2 text-[11px] text-neutral-600">
+          Report-or-refund guarantee: if a Trust Report can&apos;t be completed, the fee goes back through a Stripe Refund. Rows marked SAMPLE are demo data, not real payments.
+        </p>
         {filteredPayments.length === 0 ? (
           <div className="px-6 py-10 text-center">
             <p className="text-sm font-medium text-[#0D1117]">
@@ -362,7 +401,8 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
                   <th className="py-3 px-3">Customer &amp; Description</th>
                   <th className="py-3 px-3">Payment Intent / Link</th>
                   <th className="py-3 px-3 text-right">Credits</th>
-                  <th className="py-3 pl-3 pr-6 text-right">Timestamp</th>
+                  <th className="py-3 px-3 text-right">Timestamp</th>
+                  <th className="py-3 pl-3 pr-6 text-right">Guarantee</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
@@ -372,10 +412,27 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
                       {formatCurrency(payment.amount, payment.currency)}
                     </td>
                     <td className="py-3.5 px-3 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#114232]">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Succeeded
-                      </span>
+                      {payment.status === 'refunded' ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309]">
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Refunded
+                        </span>
+                      ) : payment.status === 'pending' ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500">
+                          <Clock className="h-3.5 w-3.5" />
+                          Pending
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#114232]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Succeeded
+                        </span>
+                      )}
+                      {payment.isSample && (
+                        <span className="ml-2 border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-700">
+                          Sample
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-3">
                       <div className="font-medium text-[#0D1117]">
@@ -385,6 +442,16 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
                         </span>
                       </div>
                       <div className="text-xs text-neutral-500">{payment.description}</div>
+                      {payment.invoiceUrl && (
+                        <a
+                          href={payment.invoiceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] font-semibold text-[#114232] underline underline-offset-2"
+                        >
+                          Stripe invoice
+                        </a>
+                      )}
                     </td>
                     <td className="py-3.5 px-3 font-mono text-xs text-neutral-600">
                       <div>{payment.id}</div>
@@ -397,8 +464,24 @@ export const StripeDashboardView: React.FC<StripeDashboardViewProps> = ({
                     <td className="py-3.5 px-3 text-right font-mono text-xs font-semibold text-[#0D1117] tabular-nums">
                       +{payment.creditsGranted}
                     </td>
-                    <td className="py-3.5 pl-3 pr-6 text-right font-mono text-xs text-neutral-500 tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-right font-mono text-xs text-neutral-500 tabular-nums whitespace-nowrap">
                       {formatShortDate(payment.createdAt)}
+                    </td>
+                    <td className="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">
+                      {payment.status === 'succeeded' && !payment.isSample ? (
+                        <button
+                          type="button"
+                          disabled={refundingId === payment.id}
+                          onClick={() => handleRefund(payment.id)}
+                          className="text-xs font-semibold text-[#B45309] underline underline-offset-2 disabled:opacity-50"
+                        >
+                          {refundingId === payment.id ? 'Refunding…' : 'Refund'}
+                        </button>
+                      ) : payment.refundId ? (
+                        <span className="font-mono text-[11px] text-neutral-500">{payment.refundId}</span>
+                      ) : (
+                        <span className="text-xs text-neutral-400">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}

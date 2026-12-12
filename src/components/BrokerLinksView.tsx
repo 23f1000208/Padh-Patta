@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, ExternalLink, MessageSquare, Send } from 'lucide-react';
 import type { BrokerPaymentLink, CurrencyCode, StripeAccountState } from '../types';
 import { formatCurrency, formatShortDate } from '../utils/specimenGenerator';
+import { CURRENCIES, PRICING_TABLE } from '../pricing';
 
 interface BrokerLinksViewProps {
   paymentLinks: BrokerPaymentLink[];
@@ -9,11 +10,7 @@ interface BrokerLinksViewProps {
   onOpenBuyerCheckout: (link: BrokerPaymentLink) => void;
 }
 
-const CURRENCY_PRICES: Record<CurrencyCode, number> = {
-  AED: 49,
-  USD: 14,
-  GBP: 11,
-};
+const CURRENCY_PRICES: Record<CurrencyCode, number> = PRICING_TABLE.single_check.amounts;
 
 export const BrokerLinksView: React.FC<BrokerLinksViewProps> = ({
   paymentLinks,
@@ -219,8 +216,8 @@ export const BrokerLinksView: React.FC<BrokerLinksViewProps> = ({
               <label className="block text-xs font-medium text-neutral-700">
                 Buyer currency
               </label>
-              <div className="mt-1.5 grid grid-cols-3 gap-1 bg-neutral-100 p-1">
-                {(['AED', 'USD', 'GBP'] as CurrencyCode[]).map((code) => (
+              <div className="mt-1.5 grid grid-cols-4 gap-1 bg-neutral-100 p-1">
+                {CURRENCIES.map((code) => (
                   <button
                     key={code}
                     type="button"
@@ -390,7 +387,14 @@ export const BrokerLinksView: React.FC<BrokerLinksViewProps> = ({
                     <div className="text-xs text-neutral-500">{link.brokerAgency}</div>
                   </td>
                   <td className="py-3.5 px-3">
-                    <div className="text-[#0D1117]">{link.buyerName}</div>
+                    <div className="text-[#0D1117]">
+                      {link.buyerName}
+                      {link.isSample && (
+                        <span className="ml-2 border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-amber-700">
+                          Sample
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-neutral-500">{link.buyerLocation}</div>
                   </td>
                   <td className="py-3.5 px-3 text-right font-mono text-xs font-semibold text-[#0D1117] tabular-nums">

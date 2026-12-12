@@ -19,41 +19,13 @@ import type {
   StripeWebhookLog,
   VerificationReport,
 } from './src/types.ts';
+import { CURRENCIES, PRICING_TABLE } from './src/pricing.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// Authoritative server-side pricing table (never trust client-supplied prices)
-const PRICING_TABLE: Record<
-  PlanId,
-  {
-    name: string;
-    credits: number;
-    amounts: Record<CurrencyCode, number>;
-    description: string;
-  }
-> = {
-  single_check: {
-    name: 'Single Plot Verification (2 Pages)',
-    credits: 2,
-    amounts: { AED: 49, USD: 14, GBP: 11 },
-    description: '2 document page credits (e.g. Patta + Seller ID) with 1-page Trust Report',
-  },
-  family_pack_10: {
-    name: 'NRI Family Credit Pack (10 Credits)',
-    credits: 10,
-    amounts: { AED: 199, USD: 54, GBP: 42 },
-    description: '10 page credits for verifying 2–3 shortlisted plots across India',
-  },
-  broker_pack_50: {
-    name: 'Broker & Advisor Pack (50 Credits)',
-    credits: 50,
-    amounts: { AED: 790, USD: 215, GBP: 169 },
-    description: '50 page credits with usage-based metering and Stripe Billing auto top-up',
-  },
-};
-
-const VALID_CURRENCIES = new Set<CurrencyCode>(['AED', 'USD', 'GBP']);
+// Authoritative server-side pricing table lives in src/pricing.ts (never trust client-supplied prices)
+const VALID_CURRENCIES = new Set<CurrencyCode>(CURRENCIES);
 const VALID_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const VALID_DOC_CATEGORIES = new Set<DocumentCategory>([
   'patta',
@@ -112,6 +84,15 @@ const initialNow = Date.now();
 
 // Track settled session IDs so verifying a session twice does not double-grant credits
 const creditedSessionIds = new Set<string>();
+// Payment intents refunded under the report-or-refund guarantee
+const refundedPaymentIntents = new Map<string, string>(); // pi -> refund id
+
+function grantCreditsForSession(sessionId: string, credits: number): boolean {
+  if (creditedSessionIds.has(sessionId)) return false;
+  creditedSessionIds.add(sessionId);
+  stripeState.creditBalance += credits;
+  return true;
+}
 
 const stripeState: StripeAccountState = {
   mode: initialStripe.client ? 'live_api' : 'test_sandbox',
@@ -127,7 +108,7 @@ const stripeState: StripeAccountState = {
           id: 'pi_3Qx8L2PattaAlw01',
           checkoutSessionId: 'cs_test_a19f02e88b4c11',
           createdAt: new Date(initialNow - 1000 * 60 * 60 * 19).toISOString(),
-          amount: 54,
+          amount: 96,
           currency: 'USD',
           status: 'succeeded',
           customerName: 'Neha Agarwal',
@@ -138,12 +119,13 @@ const stripeState: StripeAccountState = {
           creditsGranted: 10,
           paymentMethod: 'Visa •••• 4242',
           stripeMode: 'test_sandbox',
+          isSample: true,
         },
         {
           id: 'pi_3Qx4K9PattaJpr02',
           checkoutSessionId: 'cs_test_b82d14a90c7f22',
           createdAt: new Date(initialNow - 1000 * 60 * 60 * 46).toISOString(),
-          amount: 11,
+          amount: 19,
           currency: 'GBP',
           status: 'succeeded',
           customerName: 'Vikram Singh Rathore',
@@ -155,6 +137,7 @@ const stripeState: StripeAccountState = {
           paymentLinkId: 'plink_alw_behror_08',
           paymentMethod: 'Apple Pay · Mastercard •••• 8819',
           stripeMode: 'test_sandbox',
+          isSample: true,
         },
       ],
   meterEvents: [
@@ -172,7 +155,7 @@ const stripeState: StripeAccountState = {
   paymentLinks: [
     {
       id: 'plink_alw_raghav_412',
-      shortUrl: 'https://pay.pattapadh.in/alw-412-aed49',
+      shortUrl: 'https://pay.pattapadh.in/alw-412-aed89',
       createdAt: new Date(initialNow - 1000 * 60 * 24).toISOString(),
       brokerName: 'Raghav Choudhary',
       brokerAgency: 'Alwar Heritage Properties',
@@ -183,13 +166,14 @@ const stripeState: StripeAccountState = {
       buyerLocation: 'Dubai, UAE',
       buyerWhatsapp: '+971 50 482 1930',
       currency: 'AED',
-      amount: 49,
+      amount: 89,
       creditsIncluded: 2,
       status: 'active',
+      isSample: true,
     },
     {
       id: 'plink_alw_behror_08',
-      shortUrl: 'https://pay.pattapadh.in/alw-behror-gbp11',
+      shortUrl: 'https://pay.pattapadh.in/alw-behror-gbp19',
       createdAt: new Date(initialNow - 1000 * 60 * 60 * 48).toISOString(),
       brokerName: 'Mahendra Yadav',
       brokerAgency: 'NCR-Alwar Land Desk',
@@ -200,9 +184,10 @@ const stripeState: StripeAccountState = {
       buyerLocation: 'London, UK',
       buyerWhatsapp: '+44 7700 900412',
       currency: 'GBP',
-      amount: 11,
+      amount: 19,
       creditsIncluded: 2,
       status: 'paid',
+      isSample: true,
       paidAt: new Date(initialNow - 1000 * 60 * 60 * 46).toISOString(),
       paymentIntentId: 'pi_3Qx4K9PattaJpr02',
     },
@@ -212,7 +197,7 @@ const stripeState: StripeAccountState = {
       id: 'evt_3Qx9mN2a8c11',
       type: 'payment_link.created',
       createdAt: new Date(initialNow - 1000 * 60 * 24).toISOString(),
-      summary: 'Broker link plink_alw_raghav_412 generated for AED 49.00 (Dubai buyer)',
+      summary: 'Sample: broker link plink_alw_raghav_412 generated for AED 89.00 (Dubai buyer)',
       relatedId: 'plink_alw_raghav_412',
     },
   ],
@@ -245,7 +230,7 @@ async function syncLiveStripeState(): Promise<StripeAccountState> {
 
   try {
     const [sessionsList, linksList, eventsList] = await Promise.all([
-      client.checkout.sessions.list({ limit: 15 }),
+      client.checkout.sessions.list({ limit: 15, expand: ['data.invoice'] }),
       client.paymentLinks.list({ limit: 15, expand: ['data.line_items'] }),
       client.events.list({ limit: 15 }),
     ]);
@@ -287,6 +272,11 @@ async function syncLiveStripeState(): Promise<StripeAccountState> {
             ? `Stripe ${s.payment_method_types[0]}`
             : 'Stripe Checkout',
           stripeMode: 'live_api',
+          ...(refundedPaymentIntents.has(piId)
+            ? { status: 'refunded' as const, refundId: refundedPaymentIntents.get(piId) }
+            : {}),
+          invoiceUrl:
+            typeof s.invoice === 'object' && s.invoice ? s.invoice.hosted_invoice_url || undefined : undefined,
         };
       });
 
@@ -338,7 +328,8 @@ async function syncLiveStripeState(): Promise<StripeAccountState> {
           rawType === 'checkout.session.completed' ||
           rawType === 'payment_intent.succeeded' ||
           rawType === 'payment_link.created' ||
-          rawType === 'billing.meter_event.created'
+          rawType === 'billing.meter_event.created' ||
+          rawType === 'charge.refunded'
             ? (rawType as StripeWebhookLog['type'])
             : 'payment_intent.succeeded';
         return {
@@ -464,7 +455,110 @@ const verificationResponseSchema = {
 };
 
 const app = express();
+
+// Signed Stripe webhook: must read the raw body, so it is registered before express.json().
+// Set STRIPE_WEBHOOK_SECRET (whsec_...) from Stripe Dashboard → Developers → Webhooks
+// (or `stripe listen --forward-to <APP_URL>/api/stripe/webhook`).
+app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+  const { client } = getStripeClient();
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  const signature = req.headers['stripe-signature'];
+  if (!client || !secret || typeof signature !== 'string') {
+    res.status(400).send('Webhook not configured');
+    return;
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = client.webhooks.constructEvent(req.body, signature, secret);
+  } catch (err) {
+    console.warn('Stripe webhook signature failed:', err instanceof Error ? err.message : err);
+    res.status(400).send('Invalid signature');
+    return;
+  }
+
+  stripeState.webhookVerified = true;
+
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const planIdRaw = (session.metadata?.planId || 'single_check') as PlanId;
+    const planId: PlanId = PRICING_TABLE[planIdRaw] ? planIdRaw : 'single_check';
+    const credits = Number(session.metadata?.credits) || PRICING_TABLE[planId].credits;
+    const granted = grantCreditsForSession(session.id, credits);
+    appendWebhook(
+      'checkout.session.completed',
+      `Signed webhook: ${String(session.currency).toUpperCase()} ${((session.amount_total ?? 0) / 100).toFixed(2)} paid` +
+        (granted ? ` · +${credits} credits` : ' · already credited'),
+      session.id,
+    );
+  } else if (event.type === 'payment_intent.succeeded') {
+    const pi = event.data.object as Stripe.PaymentIntent;
+    appendWebhook('payment_intent.succeeded', `Signed webhook: PaymentIntent ${pi.id} succeeded`, pi.id);
+  } else if (event.type === 'charge.refunded') {
+    const charge = event.data.object as Stripe.Charge;
+    appendWebhook(
+      'charge.refunded',
+      `Signed webhook: ${charge.currency.toUpperCase()} ${(charge.amount_refunded / 100).toFixed(2)} refunded`,
+      charge.id,
+    );
+  }
+
+  res.json({ received: true });
+});
+
 app.use(express.json({ limit: '16mb' }));
+
+// Report-or-refund guarantee: refund a payment when a Trust Report cannot be completed.
+app.post('/api/stripe/refund', async (req, res) => {
+  try {
+    const paymentId = sanitizeText(req.body?.paymentId, 80);
+    const reason = sanitizeText(req.body?.reason, 200) || 'Report could not be completed (report-or-refund guarantee)';
+    const record = stripeState.payments.find((p) => p.id === paymentId);
+    if (!record) {
+      res.status(404).json({ error: 'Payment not found.' });
+      return;
+    }
+    if (record.isSample) {
+      res.status(400).json({ error: 'This is sample demo data, not a real payment.' });
+      return;
+    }
+    if (record.status === 'refunded') {
+      res.status(409).json({ error: 'This payment is already refunded.' });
+      return;
+    }
+
+    const { client } = getStripeClient();
+    let refundId = makeId('re_test');
+    if (client && record.stripeMode === 'live_api') {
+      if (!record.id.startsWith('pi_')) {
+        res.status(400).json({ error: 'Payment has no settled PaymentIntent yet.' });
+        return;
+      }
+      const refund = await client.refunds.create({
+        payment_intent: record.id,
+        reason: 'requested_by_customer',
+        metadata: { guarantee: 'report_or_refund', note: reason },
+      });
+      refundId = refund.id;
+    }
+
+    refundedPaymentIntents.set(record.id, refundId);
+    record.status = 'refunded';
+    record.refundId = refundId;
+    stripeState.creditBalance = Math.max(0, stripeState.creditBalance - record.creditsGranted);
+    appendWebhook(
+      'charge.refunded',
+      `Refund ${refundId}: ${record.currency} ${record.amount.toFixed(2)} returned to ${record.customerName} · ${reason}`,
+      record.id,
+    );
+
+    const state = client ? await syncLiveStripeState() : stripeState;
+    res.json({ refundId, state });
+  } catch (err) {
+    console.error('Refund error:', err);
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Refund failed.' });
+  }
+});
 
 app.get('/api/health', (_req, res) => {
   const { client, keyKind, envVarUsed } = getStripeClient();
@@ -474,6 +568,7 @@ app.get('/api/health', (_req, res) => {
     stripeKeyKind: keyKind,
     envVarUsed,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    webhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim()),
   });
 });
 
@@ -512,10 +607,7 @@ app.get('/api/stripe/verify-session', async (req, res) => {
     const planId: PlanId = PRICING_TABLE[planIdRaw] ? planIdRaw : 'single_check';
     const creditsGranted = Number(session.metadata?.credits) || PRICING_TABLE[planId].credits;
 
-    if (!creditedSessionIds.has(session.id)) {
-      creditedSessionIds.add(session.id);
-      stripeState.creditBalance += creditsGranted;
-    }
+    grantCreditsForSession(session.id, creditsGranted);
 
     const updatedState = await syncLiveStripeState();
     const matchedPayment =
@@ -609,6 +701,13 @@ app.post('/api/stripe/payment-links', async (req, res) => {
       });
       const realLink = await client.paymentLinks.create({
         line_items: [{ price: price.id, quantity: 1 }],
+        billing_address_collection: 'required',
+        phone_number_collection: { enabled: true },
+        invoice_creation: { enabled: true },
+        after_completion: {
+          type: 'redirect',
+          redirect: { url: `${process.env.APP_URL || `http://localhost:${PORT}`}/?checkout=success&session_id={CHECKOUT_SESSION_ID}` },
+        },
         metadata: {
           brokerName,
           brokerAgency: brokerAgency || 'Independent Property Advisor',
@@ -647,7 +746,7 @@ app.post('/api/stripe/payment-links', async (req, res) => {
     stripeState.paymentLinks.unshift(linkRecord);
     appendWebhook(
       'payment_link.created',
-      `Payment Link ${linkRecord.id} created by ${brokerName} for ${currency} ${amount}.00`,
+      `Payment Link ${linkRecord.id} created by ${brokerName} for ${currency} ${amount.toFixed(2)}`,
       linkRecord.id,
     );
 
@@ -687,6 +786,24 @@ app.post('/api/stripe/checkout', async (req, res) => {
       const session = await client.checkout.sessions.create({
         mode: 'payment',
         customer_email: customerEmail,
+        // International NRI buyers: Stripe localises the page, collects a billing address
+        // (needed for cross-border payments), a WhatsApp number, and issues a proper invoice.
+        locale: 'auto',
+        billing_address_collection: 'required',
+        phone_number_collection: { enabled: true },
+        customer_creation: 'always',
+        invoice_creation: {
+          enabled: true,
+          invoice_data: {
+            description: `Patta Padh land-document Trust Report${plotTitle ? ` · ${plotTitle}` : ''}`,
+            footer: 'Report-or-refund guarantee: if we cannot complete your report, the fee is refunded in full.',
+            metadata: { planId: planIdRaw, plotTitle: plotTitle || '' },
+          },
+        },
+        payment_intent_data: {
+          description: plotTitle ? `${plan.name} — ${plotTitle}` : plan.name,
+          metadata: { planId: planIdRaw, credits: String(plan.credits), plotTitle: plotTitle || '' },
+        },
         line_items: [
           {
             quantity: 1,
@@ -772,7 +889,7 @@ app.post('/api/stripe/checkout', async (req, res) => {
 
     appendWebhook(
       'checkout.session.completed',
-      `${currency} ${amount}.00 paid by ${customerName} (${customerLocation}) · +${plan.credits} credits`,
+      `${currency} ${amount.toFixed(2)} paid by ${customerName} (${customerLocation}) · +${plan.credits} credits`,
       payment.id,
     );
     appendWebhook(
@@ -829,7 +946,7 @@ async function recordUsageCredits(
 
     appendWebhook(
       'invoice.auto_topup.paid',
-      `Auto top-up billed ${stripeState.autoTopUpCurrency} ${topUpAmount}.00 (+${topUpPlan.credits} credits)`,
+      `Auto top-up billed ${stripeState.autoTopUpCurrency} ${topUpAmount.toFixed(2)} (+${topUpPlan.credits} credits)`,
       autoPaymentId,
     );
   }
@@ -943,7 +1060,7 @@ app.post('/api/verify-documents', async (req, res) => {
 
     const ai = getGeminiClient();
 
-    const systemInstruction = `You are the forensic Indian land-record extraction and due-diligence engine powering Patta Padh (built around BharatGen Patram 1.5 document intelligence workflows for Rajasthan and Tier-2/3 Indian property markets such as Alwar, Kota, Udaipur, and Jaipur).
+    const systemInstruction = `You are the forensic Indian land-record extraction and due-diligence engine powering Patta Padh (built for Rajasthan and Tier-2/3 Indian property markets such as Alwar, Kota, Udaipur, and Jaipur).
 
 Your mandate is to protect overseas NRI buyers (UAE, US, UK) from title forgery, forged seller Aadhaar/PAN IDs, unapproved agricultural colonies, and Aravalli green-belt encroachments by producing a verifiable, legal-grade 1-page Title Audit Brief.
 
@@ -1033,7 +1150,7 @@ Return verbatim field extractions with honest 0–100 confidence scores, populat
       creditsUsed: meterEvent.creditsConsumed,
       paymentIntentId,
       paymentLinkId,
-      engineLabel: 'Patram 1.5 Document Pipeline · Vision Verification',
+      engineLabel: 'Gemini Vision · Patta Padh rules engine',
       overallVerdict: normalizedVerdict,
       verdictSummary: parsed.verdictSummary,
       documents: docs,

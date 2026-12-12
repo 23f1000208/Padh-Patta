@@ -136,7 +136,7 @@ export const TrustReportView: React.FC<TrustReportViewProps> = ({
           </div>
           <div>
             <dt className="text-neutral-500">Extraction Engine</dt>
-            <dd className="mt-0.5 font-medium text-[#0D1117]">Patram 1.5 Pipeline</dd>
+            <dd className="mt-0.5 font-medium text-[#0D1117]">Gemini Vision + Rajasthan rules</dd>
           </div>
           <div>
             <dt className="text-neutral-500">Metered Usage</dt>

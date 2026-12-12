@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, CreditCard, ExternalLink, Lock, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import type { CurrencyCode, PlanId, StripeAccountState, StripePaymentRecord } from '../types';
 import { formatCurrency } from '../utils/specimenGenerator';
+import { CURRENCIES as CURRENCY_CODES, CURRENCY_META, PRICING_TABLE } from '../pricing';
 
 interface StripeCheckoutModalProps {
   isOpen: boolean;
@@ -28,29 +29,28 @@ const PLAN_DETAILS: Record<
 > = {
   single_check: {
     title: 'Single Plot Verification',
-    subtitle: '2 page credits · Patta + Seller ID trust dossier',
+    subtitle: '1 Trust Report · 2 page credits · ≈ ₹1,999',
     credits: 2,
-    prices: { AED: 49, USD: 14, GBP: 11 },
+    prices: PRICING_TABLE.single_check.amounts,
   },
   family_pack_10: {
     title: 'NRI Family Credit Pack',
-    subtitle: '10 page credits · Check 2–3 shortlisted plots',
+    subtitle: '10 page credits · ~5 reports · ≈ ₹7,999',
     credits: 10,
-    prices: { AED: 199, USD: 54, GBP: 42 },
+    prices: PRICING_TABLE.family_pack_10.amounts,
   },
   broker_pack_50: {
     title: 'Broker & Advisor Pack',
-    subtitle: '50 page credits · Usage metering & auto top-up',
+    subtitle: '50 page credits · metering & auto top-up · ≈ ₹34,999',
     credits: 50,
-    prices: { AED: 790, USD: 215, GBP: 169 },
+    prices: PRICING_TABLE.broker_pack_50.amounts,
   },
 };
 
-const CURRENCIES: Array<{ code: CurrencyCode; label: string }> = [
-  { code: 'AED', label: 'AED (UAE)' },
-  { code: 'USD', label: 'USD (US)' },
-  { code: 'GBP', label: 'GBP (UK)' },
-];
+const CURRENCIES: Array<{ code: CurrencyCode; label: string }> = CURRENCY_CODES.map((code) => ({
+  code,
+  label: `${CURRENCY_META[code].flag} ${code}`,
+}));
 
 function isSafeStripeUrl(url: string | undefined): url is string {
   if (!url) return false;
