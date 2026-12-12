@@ -13,6 +13,7 @@ import { BrokerLinksView } from './components/BrokerLinksView';
 import { CreditsBillingView, StripeDashboardView } from './components/BillingAndDashboardView';
 import { StripeCheckoutModal } from './components/StripeCheckoutModal';
 import { formatCurrency } from './utils/specimenGenerator';
+import { CURRENCIES, CURRENCY_META, PRICING_TABLE, formatInr, perPageLabel } from './pricing';
 
 type NavTab = 'verify' | 'payment-links' | 'billing' | 'stripe-dashboard';
 
@@ -20,11 +21,16 @@ const HERO_IMAGE_PATH = '/src/assets/images/hero_alwar_land_1796831402256.jpg';
 const DESK_IMAGE_PATH = '/src/assets/images/alwar_survey_desk_1796831403429.jpg';
 const REPORTS_STORAGE_KEY = 'patta_padh_reports_v1';
 
-const PREVIEW_RATES: Record<CurrencyCode, { total: number; perPage: string; region: string }> = {
-  AED: { total: 49, perPage: 'AED 24.50 / page', region: 'Dubai & UAE Buyers' },
-  USD: { total: 14, perPage: '$7.00 / page', region: 'US Buyers' },
-  GBP: { total: 11, perPage: '£5.50 / page', region: 'UK Buyers' },
-};
+const PREVIEW_RATES = Object.fromEntries(
+  CURRENCIES.map((code) => [
+    code,
+    {
+      total: PRICING_TABLE.single_check.amounts[code],
+      perPage: perPageLabel('single_check', code),
+      region: CURRENCY_META[code].region,
+    },
+  ]),
+) as Record<CurrencyCode, { total: number; perPage: string; region: string }>;
 
 const FALLBACK_STRIPE_STATE: StripeAccountState = {
   mode: 'test_sandbox',
@@ -319,7 +325,7 @@ export default function App() {
                       Independent land paper checks before you transfer money home.
                     </h1>
                     <p className="mt-5 max-w-xl text-base leading-relaxed text-neutral-600">
-                      Upload photos of the Patta, Jamabandi, 90A conversion order, and Seller ID from abroad. Using BharatGen&apos;s Patram 1.5 document pipeline, Patta Padh catches owner mismatches, unapproved colonies, and Aravalli green-belt risks—and routes uncertain fields for manual review instead of guessing.
+                      Upload photos of the Patta, Jamabandi, 90A conversion order, and Seller ID from abroad. Gemini vision reads English and Hindi records, and Patta Padh&apos;s Rajasthan rules catch owner mismatches, unapproved colonies, and Aravalli green-belt risks—and routes uncertain fields for manual review instead of guessing.
                     </p>
                   </div>
 
@@ -330,7 +336,7 @@ export default function App() {
                         onClick={handleStartDubaiDemo}
                         className="inline-flex items-center gap-2 bg-[#114232] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B2E23] whitespace-nowrap shrink-0"
                       >
-                        Run Dubai Buyer Demo (AED 49)
+                        Run Dubai Buyer Demo (AED 89 ≈ ₹1,999)
                         <ArrowRight className="h-4 w-4" />
                       </button>
                       <button
@@ -365,11 +371,11 @@ export default function App() {
                         Upfront Report Fee · {activeRate.region}
                       </p>
                       <p className="font-mono text-[11px] text-neutral-500 tabular-nums">
-                        {formatCurrency(activeRate.total, heroCurrency)} total · 2 pages ({activeRate.perPage})
+                        {formatCurrency(activeRate.total, heroCurrency)} ≈ {formatInr(PRICING_TABLE.single_check.inrAnchor)} · 2 pages ({activeRate.perPage})
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 bg-neutral-100 p-1">
-                      {(['AED', 'USD', 'GBP'] as CurrencyCode[]).map((code) => (
+                    <div className="flex flex-wrap items-center gap-1 bg-neutral-100 p-1">
+                      {CURRENCIES.map((code) => (
                         <button
                           key={code}
                           type="button"
@@ -586,6 +592,7 @@ export default function App() {
             <StripeDashboardView
               stripeState={stripeState}
               onRunDubaiDemo={handleStartDubaiDemo}
+              onStateChange={setStripeState}
             />
           </div>
         )}

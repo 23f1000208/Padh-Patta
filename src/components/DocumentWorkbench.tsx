@@ -76,7 +76,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const AUDIT_STAGES = [
-    'Reading English & Hindi text via Patram 1.5 document pipeline',
+    'Reading English & Hindi text with Gemini vision',
     'Cross-checking Patta allottee name against Seller PAN/Aadhaar',
     'Evaluating Rajasthan Section 90A conversion & Aravalli eco-zone risk',
     'Logging metered credit usage in Stripe Billing & compiling 1-page dossier',
@@ -230,7 +230,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
               </span>
               <span aria-hidden="true" className="text-neutral-400">·</span>
               <span className="font-medium text-[#0D1117]">
-                Alwar Broker Link → AED 49 Stripe Checkout → Patta vs Seller PAN Red Flag
+                Alwar Broker Link → AED 89 (≈ ₹1,999) Stripe Checkout → Patta vs Seller PAN Red Flag
               </span>
             </div>
             <button
@@ -253,7 +253,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
               },
               {
                 num: '02',
-                title: 'Stripe AED 49 Checkout',
+                title: 'Stripe AED 89 Checkout',
                 active: demoStage === 'whatsapp_link',
                 done: demoStage === 'paid_ready_upload' || demoStage === 'report_ready',
               },
@@ -299,7 +299,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-neutral-800">
                   &ldquo;Arjun ji, sharing the independent Patta Padh link for Plot 42, Mauja Kala Kuan Extension, Alwar (Khasra 412/2). You can pay{' '}
-                  <strong className="font-mono">AED 49</strong> directly on Stripe Checkout and upload the patta &amp; seller PAN for your 1-page title audit.&rdquo;
+                  <strong className="font-mono">AED 89</strong> directly on Stripe Checkout and upload the patta &amp; seller PAN for your 1-page title audit.&rdquo;
                 </p>
                 <p className="mt-2.5 font-mono text-xs text-[#114232]">
                   {dubaiLink?.shortUrl || 'https://pay.pattapadh.in/alw-412-aed49'}
@@ -311,7 +311,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
                   onClick={onOpenDubaiCheckout}
                   className="inline-flex items-center justify-center gap-2 bg-[#114232] px-5 py-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#0B2E23] whitespace-nowrap"
                 >
-                  Open Stripe Checkout ({formatCurrency(49, 'AED')})
+                  Open Stripe Checkout ({formatCurrency(89, 'AED')})
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 <p className="text-center text-[11px] text-neutral-500">
@@ -327,7 +327,7 @@ export const DocumentWorkbench: React.FC<DocumentWorkbenchProps> = ({
                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-[#114232] shrink-0" />
                 <div className="text-xs text-[#0D1117]">
                   <span className="font-semibold text-[#114232]">
-                    AED 49.00 settled on Stripe
+                    AED 89.00 settled on Stripe
                   </span>
                   {activePaymentIntentId && (
                     <span className="ml-2 font-mono text-neutral-600">

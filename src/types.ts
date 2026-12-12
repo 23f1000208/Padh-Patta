@@ -1,4 +1,4 @@
-export type CurrencyCode = 'AED' | 'USD' | 'GBP';
+export type CurrencyCode = 'AED' | 'USD' | 'GBP' | 'CAD' | 'AUD' | 'SGD' | 'EUR';
 
 export type DocumentCategory =
   | 'patta'
@@ -89,7 +89,7 @@ export interface StripePaymentRecord {
   createdAt: string;
   amount: number; // major currency units e.g. 49
   currency: CurrencyCode;
-  status: 'succeeded' | 'pending';
+  status: 'succeeded' | 'pending' | 'refunded';
   customerName: string;
   customerEmail: string;
   customerLocation: string;
@@ -100,6 +100,9 @@ export interface StripePaymentRecord {
   paymentMethod: string;
   stripeMode: 'live_api' | 'test_sandbox';
   receiptUrl?: string;
+  invoiceUrl?: string;
+  refundId?: string;
+  isSample?: boolean; // seeded demo data, never a real payment
 }
 
 export interface StripeMeterEvent {
@@ -131,6 +134,7 @@ export interface BrokerPaymentLink {
   status: 'active' | 'paid';
   paidAt?: string;
   paymentIntentId?: string;
+  isSample?: boolean; // seeded demo data
 }
 
 export interface StripeWebhookLog {
@@ -140,7 +144,8 @@ export interface StripeWebhookLog {
     | 'payment_intent.succeeded'
     | 'payment_link.created'
     | 'billing.meter_event.created'
-    | 'invoice.auto_topup.paid';
+    | 'invoice.auto_topup.paid'
+    | 'charge.refunded';
   createdAt: string;
   summary: string;
   relatedId: string;
@@ -157,4 +162,5 @@ export interface StripeAccountState {
   meterEvents: StripeMeterEvent[];
   paymentLinks: BrokerPaymentLink[];
   webhookLogs: StripeWebhookLog[];
+  webhookVerified?: boolean; // true once a signed Stripe webhook has been received
 }

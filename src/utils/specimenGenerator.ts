@@ -1,12 +1,9 @@
 import type { CurrencyCode, UploadedDocumentInput } from '../types';
+import { CURRENCY_META } from '../pricing';
 
 export function formatCurrency(amount: number, currency: CurrencyCode): string {
-  const symbols: Record<CurrencyCode, string> = {
-    AED: 'AED ',
-    USD: '$',
-    GBP: '£',
-  };
-  return `${symbols[currency]}${amount.toFixed(2)}`;
+  const symbol = CURRENCY_META[currency]?.symbol ?? `${currency} `;
+  return `${symbol}${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatShortDate(iso: string): string {
