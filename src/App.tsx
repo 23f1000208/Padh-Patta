@@ -319,13 +319,13 @@ export default function App() {
                 <div className="flex flex-col justify-between lg:col-span-6">
                   <div>
                     <p className="font-mono text-[11px] uppercase tracking-widest text-neutral-500">
-                      Alwar · Kota · Udaipur · For NRIs paying in 7 currencies
+                      For first-time buyers in India &amp; NRIs abroad · Starting in Alwar
                     </p>
                     <h1 className="mt-4 font-serif text-[clamp(2.4rem,4vw,3.45rem)] font-semibold leading-[1.08] tracking-tight text-[#0D1117]">
-                      Independent land paper checks before you transfer money home.
+                      Check the land papers before you pay the advance.
                     </h1>
                     <p className="mt-5 max-w-xl text-base leading-relaxed text-neutral-600">
-                      Upload photos of the Patta, Jamabandi, 90A conversion order, and Seller ID from abroad. Gemini vision reads English and Hindi records, and Patta Padh&apos;s Rajasthan rules catch owner mismatches, unapproved colonies, and Aravalli green-belt risks—and routes uncertain fields for manual review instead of guessing.
+                      You don&apos;t need to know legal terms. Upload phone photos of the Patta, Jamabandi, 90A conversion order and Seller ID, from Alwar or from abroad. Gemini vision reads the English and Hindi records, Patta Padh&apos;s Rajasthan rules catch owner mismatches, unapproved colonies and Aravalli green-belt risks, and you get a plain-language Safe / Check / Stop answer. Anything uncertain goes to manual review instead of a guess.
                     </p>
                   </div>
 
@@ -457,6 +457,57 @@ export default function App() {
                       Replay Case
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Band 1b: The advance trap, who it is for, and hidden risks */}
+            <section className="border-b border-neutral-200 bg-[#0F2A20] text-white" aria-labelledby="advance-trap-heading">
+              <div className="mx-auto max-w-6xl px-6 py-16">
+                <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                  <div className="lg:col-span-5">
+                    <p className="font-mono text-[11px] uppercase tracking-widest text-[#A7C4B5]">
+                      The 30–40% advance trap
+                    </p>
+                    <h2 id="advance-trap-heading" className="mt-3 font-serif text-3xl font-semibold leading-tight tracking-tight">
+                      The deal is final. You pay the advance. Days later, you find the dispute.
+                    </h2>
+                    <p className="mt-4 text-sm leading-relaxed text-[#D7E4DD]">
+                      India&apos;s land and legal system is complex. Records are spread across the Patta, Jamabandi, conversion orders, the registry and the courts, often in Hindi and legal language. Most buyers pay a large advance as soon as the deal is agreed, and only later learn the property has a family dispute, an existing bank loan, a court case, or a seller who isn&apos;t the real owner. By then the money is stuck.
+                    </p>
+                    <p className="mt-4 text-sm font-semibold text-white">
+                      Patta Padh is built to be used before the advance, when you have the most to lose.
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-7 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <div className="border border-[#2E5444] bg-[#13362A] p-5">
+                      <h3 className="text-sm font-semibold text-white">Who it&apos;s for</h3>
+                      <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#D7E4DD]">
+                        <li>First-time home and plot buyers anywhere in India</li>
+                        <li>New government employees and salaried families buying their first property</li>
+                        <li>Ordinary buyers who don&apos;t know legal terms and can&apos;t judge documents themselves</li>
+                        <li>NRIs buying back home from Dubai, London or Toronto</li>
+                      </ul>
+                    </div>
+
+                    <div className="border border-[#2E5444] bg-[#13362A] p-5">
+                      <h3 className="text-sm font-semibold text-white">Hidden risks we look for</h3>
+                      <p className="mt-3 font-mono text-[11px] uppercase tracking-wider text-[#A7C4B5]">Checked today</p>
+                      <ul className="mt-2 space-y-1.5 text-sm text-[#D7E4DD]">
+                        <li>Seller is not the recorded owner</li>
+                        <li>Khasra number or area doesn&apos;t match across papers</li>
+                        <li>Colony without 90A / UIT approval</li>
+                        <li>Plot inside the Aravalli green belt or eco-zone</li>
+                      </ul>
+                      <p className="mt-4 font-mono text-[11px] uppercase tracking-wider text-[#F2C94C]">Coming next</p>
+                      <ul className="mt-2 space-y-1.5 text-sm text-[#D7E4DD]">
+                        <li>Family and inheritance disputes</li>
+                        <li>Bank loan or mortgage on the property</li>
+                        <li>Pending court cases</li>
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>
