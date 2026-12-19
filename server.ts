@@ -349,6 +349,63 @@ async function syncLiveStripeState(): Promise<StripeAccountState> {
   return stripeState;
 }
 
+// Gemini models to try in order. A busy model (503/429) is retried once, then the next model is used.
+// Override with GEMINI_MODEL and GEMINI_FALLBACK_MODELS (comma-separated) in Secrets if needed.
+const GEMINI_MODELS = [
+  ...new Set([
+    process.env.GEMINI_MODEL?.trim() || 'gemini-4-hydrogen',
+    ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash,gemini-3.5-flash-lite,gemini-flash-latest')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  ]),
+];
+
+function geminiErrorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function isGeminiBusyError(err: unknown): boolean {
+  return /\b(429|500|503)\b|UNAVAILABLE|RESOURCE_EXHAUSTED|overloaded|high demand|INTERNAL/i.test(geminiErrorText(err));
+}
+
+function isGeminiModelMissing(err: unknown): boolean {
+  return /\b404\b|NOT_FOUND|is not found|not supported for generateContent/i.test(geminiErrorText(err));
+}
+
+async function generateWithRetry(
+  ai: GoogleGenAI,
+  request: Omit<Parameters<GoogleGenAI['models']['generateContent']>[0], 'model'>,
+) {
+  let lastErr: unknown;
+  let lastBusyErr: unknown;
+  for (const [index, model] of GEMINI_MODELS.entries()) {
+    // Each model gets 2 tries, so a busy model hands over quickly.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await ai.models.generateContent({ ...request, model });
+      } catch (err) {
+        lastErr = err;
+        if (isGeminiModelMissing(err)) {
+          console.warn(`Gemini model ${model} is not available; trying the next model`);
+          break;
+        }
+        if (!isGeminiBusyError(err)) throw err;
+        lastBusyErr = err;
+        const waitMs = 1000 * 2 ** attempt + Math.floor(Math.random() * 400);
+        if (attempt === 1) {
+          if (index + 1 < GEMINI_MODELS.length) console.warn(`Gemini model ${model} still busy; switching to ${GEMINI_MODELS[index + 1]}`);
+          break;
+        }
+        console.warn(`Gemini model ${model} busy; retrying in ${waitMs} ms`);
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+    }
+  }
+  // Prefer reporting "busy" over a later "model not found", so the user sees the real reason.
+  throw lastBusyErr ?? lastErr;
+}
+
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -1086,8 +1143,7 @@ ${docDescriptions.join('\n')}
 
 Return verbatim field extractions with honest 0–100 confidence scores, populate manualReviewFields for any smudged or <82% confidence field, execute all 5 verification checks with direct verbatim evidence from the images, and provide 3–4 concrete, Rajasthan-specific action items before any token money or wire transfer.`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const response = await generateWithRetry(ai, {
       contents: {
         parts: [...imageParts, { text: promptText }],
       },
@@ -1167,10 +1223,14 @@ Return verbatim field extractions with honest 0–100 confidence scores, populat
     });
   } catch (err: unknown) {
     console.error('Verification error:', err);
-    const message =
-      err instanceof Error ? err.message : 'Unable to analyze uploaded documents right now.';
-    const status = message.includes('GEMINI_API_KEY') ? 503 : 500;
-    res.status(status).json({ error: message });
+    const busy = isGeminiBusyError(err);
+    const message = busy
+      ? 'Our document reader (Google Gemini) is very busy right now. No credits were used. Please try again in a minute.'
+      : err instanceof Error
+        ? err.message
+        : 'Unable to analyze uploaded documents right now.';
+    const status = busy || message.includes('GEMINI_API_KEY') ? 503 : 500;
+    res.status(status).json({ error: message, retryable: busy });
   }
 });
 
